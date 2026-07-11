@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<title>Khan Signals - 12 Strategy Confluence Engine</title>
+
+<!-- PWA: install as mobile app -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#07090d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Khan Signals">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<div id="app-root"></div>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+  :root{
+    --bg: radial-gradient(circle at top left, #0e121a, #07090d);
+    --panel: rgba(22, 27, 37, 0.7);
+    --panel-2: rgba(28, 34, 48, 0.85);
+    --border: rgba(38, 45, 61, 0.6);
+    --border-hover: rgba(230, 162, 60, 0.4);
+    --text: #f0f2f7;
+    --muted: #9aa5b8;
+    --buy: #33d17a;
+    --buy-dim: rgba(51, 209, 122, 0.15);
+    --sell: #ff5f6d;
+    --sell-dim: rgba(255, 95, 109, 0.15);
+    --amber: #e6a23c;
+    --amber-dim: rgba(230, 162, 60, 0.15);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #07090d;
+    min-height: 100%;
+  }
+  #app-root{
+    font-family:var(--sans);
+    color:var(--text);
+    background:var(--bg);
+    min-height:100vh;
+    padding:30px 20px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+  .header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px;}
+  .title{font-size:24px;font-weight:800;letter-spacing:-0.02em;background: linear-gradient(135deg, #fff 0%, var(--muted) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:2px;}
+  .badge{font-family:var(--mono);font-size:11px;color:var(--amber);border:1px solid var(--amber);padding:3px 10px;border-radius:20px;background: var(--amber-dim);font-weight:600;}
+
+  .controls{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:20px;
+    display:grid;
+    grid-template-columns:1.5fr 1fr auto;
+    gap:16px;
+    margin-bottom:20px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: border-color 0.3s ease;
+  }
+  .controls:hover{
+    border-color: var(--border-hover);
+  }
+  @media(max-width:720px){.controls{grid-template-columns:1fr;}}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;}
+  .field input,.field select{
+    width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:8px;font-family:var(--sans);font-size:13px;
+    transition: all 0.2s ease;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--amber);box-shadow: 0 0 0 2px var(--amber-dim);}
+  .runbtn{
+    background: linear-gradient(135deg, var(--amber) 0%, #d48b17 100%);color:#1a1200;border:none;border-radius:8px;
+    padding:0 28px;font-weight:700;font-size:13px;cursor:pointer;align-self:end;height:38px;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(230, 162, 60, 0.25);
+  }
+  .runbtn:disabled{opacity:.5;cursor:default;}
+  .runbtn:hover:not(:disabled){filter:brightness(1.1);transform: translateY(-1px);box-shadow: 0 6px 16px rgba(230, 162, 60, 0.4);}
+  .runbtn:active:not(:disabled){transform: translateY(0);}
+
+  .status{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:16px;min-height:16px;}
+  .status.err{color:var(--sell);font-weight:600;}
+
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;}
+  @media(max-width:820px){.grid{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:20px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    transition: border-color 0.3s ease;
+  }
+  .panel:hover{
+    border-color: var(--border-hover);
+  }
+  .panel h3{margin:0 0 16px 0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;color:var(--muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--border);}
+  td{padding:12px 10px;border-bottom:1px solid var(--border);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .sname{font-weight:700;font-size:14.5px;}
+  .sdetail{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5;}
+  .dir{font-family:var(--mono);font-weight:700;font-size:11px;padding:3px 8px;border-radius:5px;display:inline-block;letter-spacing: 0.02em;}
+  .dir.buy{background:var(--buy-dim);color:var(--buy);}
+  .dir.sell{background:var(--sell-dim);color:var(--sell);}
+  .dir.neutral{background:#1f2430;color:var(--muted);}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;}
+  .dot.on{background:var(--amber);box-shadow: 0 0 8px var(--amber);}
+  .dot.off{background:#2a3142;}
+
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:15px 0 15px 0;}
+  .gauge-score{font-family:var(--mono);font-size:36px;font-weight:700;margin-top:-64px;}
+  .gauge-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-top:2px;font-weight:600;}
+
+  .verdict{
+    text-align:center;font-family:var(--mono);font-weight:800;font-size:20px;
+    padding:12px;border-radius:8px;margin:10px 0 15px 0;letter-spacing:.04em;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .verdict.buy{background:var(--buy-dim);color:var(--buy);border:1px solid rgba(51, 209, 122, 0.3);}
+  .verdict.sell{background:var(--sell-dim);color:var(--sell);border:1px solid rgba(255, 95, 109, 0.3);}
+  .verdict.wait{background:#1f2430;color:var(--amber);border:1px solid rgba(230, 162, 60, 0.3);}
+
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--muted);}
+  .kv .v{font-family:var(--mono);font-weight:700;}
+
+  .reason{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+  .disclaimer{font-size:11px;color:var(--muted);margin-top:24px;line-height:1.6;border-top:1px solid var(--border);padding-top:16px;}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:50px 10px;}
+
+  /* TradingView & Position visual CSS */
+  .pnl-container {
+    display: flex;
+    flex-direction: column;
+    background: #111520;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 15px;
+  }
+  .pnl-header {
+    background: rgba(255,255,255,0.05);
+    padding: 10px 15px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+  }
+  .pnl-body {
+    display: flex;
+    height: 200px;
+    padding: 15px;
+    gap: 15px;
+  }
+  .pnl-visual {
+    width: 60px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .pnl-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  .pnl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+  }
+  .pnl-row .label { color: var(--muted); }
+  .pnl-row .val { font-weight: 700; }
+  
+  .pnl-zone-profit2 {
+    background: rgba(51, 209, 122, 0.25);
+    border-bottom: 1px dashed rgba(51, 209, 122, 0.4);
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--buy);
+    font-weight: 700;
+    font-size: 9px;
+    font-family: var(--mono);
+  }
+  .pnl-zone-profit1 {
+    background: rgba(51, 209, 122, 0.15);
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--buy);
+    font-weight: 700;
+    font-size: 9px;
+    font-family: var(--mono);
+  }
+  .pnl-zone-loss {
+    background: rgba(255, 95, 109, 0.2);
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sell);
+    font-weight: 700;
+    font-size: 9px;
+    font-family: var(--mono);
+  }
+  .pnl-line-entry {
+    height: 3px;
+    background: #fff;
+    box-shadow: 0 0 8px #fff;
+    z-index: 10;
+  }
+
+  /* Fullscreen adjustments for TradingView */
+  #chartPanel:fullscreen {
+    padding: 20px !important;
+    background: #07090d !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  #chartPanel:fullscreen .tradingview-widget-container {
+    flex: 1 !important;
+    height: calc(100vh - 80px) !important;
+  }
+
+  /* Language Tab Buttons styling */
+  .lang-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .lang-tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11.5px;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-family: var(--sans);
+    transition: all 0.2s ease;
+  }
+  .lang-tab-btn:hover {
+    color: var(--text);
+  }
+  .lang-tab-btn.active {
+    color: var(--amber);
+    border-bottom: 2px solid var(--amber);
+  }
+  .scanner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 10px;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(14, 18, 26, 0.9);
+    backdrop-filter: blur(8px);
+    z-index: 99999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-content {
+    background: #161b25;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    max-width: 380px;
+    width: 100%;
+    padding: 20px;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    text-align: center;
+    animation: scaleIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .modal-close {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    cursor: pointer;
+    font-weight: bold;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 11px;
+    line-height: 1;
+  }
+  .modal-close:hover {
+    color: #fff;
+    border-color: var(--border-hover);
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes scaleIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+</style>
+<script>
+(function(){
+
+  // ---------- CONSTANTS ----------
+  const BINANCE_INTERVALS = {
+    '5min': '5m',
+    '15min': '15m',
+    '1h': '1h',
+    '4h': '4h',
+    '1day': '1d'
+  };
+
+  // ---------- TIMEZONE FORMATTING HELPER ----------
+  function formatTimezone(utcString, timeZone) {
+    try {
+      if (!utcString) return '';
+      const cleanString = utcString.replace(' ', 'T') + 'Z';
+      const d = new Date(cleanString);
+      return d.toLocaleString('en-US', {
+        timeZone: timeZone,
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    } catch(e) {
+      return utcString;
+    }
+  }
+
+  // ---------- CANDLE AGGREGATION (For 4h Yahoo data) ----------
+  function aggregateCandles(candles, factor) {
+    const aggregated = [];
+    let currentBlock = [];
+    for (let i = 0; i < candles.length; i++) {
+      const c = candles[i];
+      currentBlock.push(c);
+      const hour = c.hourUTC;
+      const isEndOf4hSession = hour !== undefined && ((hour + 1) % 4 === 0);
+      
+      if (isEndOf4hSession || currentBlock.length === factor || i === candles.length - 1) {
+        const open = currentBlock[0].open;
+        const close = currentBlock[currentBlock.length - 1].close;
+        const high = Math.max(...currentBlock.map(x => x.high));
+        const low = Math.min(...currentBlock.map(x => x.low));
+        const time = currentBlock[currentBlock.length - 1].time;
+        const hourUTC = currentBlock[currentBlock.length - 1].hourUTC;
+        aggregated.push({ time, open, high, low, close, hourUTC });
+        currentBlock = [];
+      }
+    }
+    return aggregated;
+  }
+
+  // ---------- INDICATOR MATH ----------
+  function EMA(vals, period){
+    const out = new Array(vals.length).fill(null);
+    const k = 2/(period+1);
+    let prev = null;
+    for(let i=0;i<vals.length;i++){
+      if(i < period-1){ continue; }
+      if(prev === null){
+        let sum=0; for(let j=i-period+1;j<=i;j++) sum+=vals[j];
+        prev = sum/period;
+      } else {
+        prev = vals[i]*k + prev*(1-k);
+      }
+      out[i]=prev;
+    }
+    return out;
+  }
+  function SMA(vals, period){
+    const out = new Array(vals.length).fill(null);
+    for(let i=period-1;i<vals.length;i++){
+      let sum=0; for(let j=i-period+1;j<=i;j++) sum+=vals[j];
+      out[i]=sum/period;
+    }
+    return out;
+  }
+  function STDDEV(vals, period, sma){
+    const out = new Array(vals.length).fill(null);
+    for(let i=period-1;i<vals.length;i++){
+      let sq=0; for(let j=i-period+1;j<=i;j++) sq += Math.pow(vals[j]-sma[i],2);
+      out[i]=Math.sqrt(sq/period);
+    }
+    return out;
+  }
+  function ATR(candles, period){
+    const tr = candles.map((c,i)=>{
+      if(i===0) return c.high-c.low;
+      const hl = c.high-c.low;
+      const hc = Math.abs(c.high-candles[i-1].close);
+      const lc = Math.abs(c.low-candles[i-1].close);
+      return Math.max(hl,hc,lc);
+    });
+    return EMA(tr, period);
+  }
+
+  function computeIndicators(candles){
+    const closes = candles.map(c=>c.close);
+    const highs = candles.map(c=>c.high);
+    const lows = candles.map(c=>c.low);
+    const bbMid = SMA(closes,20);
+    const bbStd = STDDEV(closes,20,bbMid);
+    const bbUpper = bbMid.map((m,i)=> m===null?null:m+2*bbStd[i]);
+    const bbLower = bbMid.map((m,i)=> m===null?null:m-2*bbStd[i]);
+    return {
+      ema5High: EMA(highs,5),
+      ema5Low: EMA(lows,5),
+      ema10: EMA(closes,10),
+      ema9: EMA(closes,9),
+      ema21: EMA(closes,21),
+      ema50: EMA(closes,50),
+      bbMid, bbUpper, bbLower
+    };
+  }
+
+  // ---------- SHARED STRUCTURE HELPERS ----------
+  function findSwings(candles){
+    const swings = [];
+    for(let i=1;i<candles.length-1;i++){
+      const a=candles[i-1], b=candles[i], c=candles[i+1];
+      if(b.high>a.high && b.high>c.high) swings.push({index:i, type:'high', price:b.high});
+      if(b.low<a.low && b.low<c.low) swings.push({index:i, type:'low', price:b.low});
+    }
+    return swings;
+  }
+  function lastSwingStructureTrend(swings){
+    const highs = swings.filter(s=>s.type==='high').slice(-2);
+    const lows = swings.filter(s=>s.type==='low').slice(-2);
+    if(highs.length===2 && lows.length===2){
+      const higherHighs = highs[1].price > highs[0].price;
+      const higherLows = lows[1].price > lows[0].price;
+      const lowerHighs = highs[1].price < highs[0].price;
+      const lowerLows = lows[1].price < lows[0].price;
+      if(higherHighs && higherLows) return 'up';
+      if(lowerHighs && lowerLows) return 'down';
+    }
+    return 'range';
+  }
+  function detectFVG(candles){
+    const fvgs=[];
+    for(let i=1;i<candles.length-1;i++){
+      const a=candles[i-1], c=candles[i+1];
+      if(a.high < c.low) fvgs.push({index:i, type:'bull', top:c.low, bottom:a.high});
+      if(a.low > c.high) fvgs.push({index:i, type:'bear', top:a.low, bottom:c.high});
+    }
+    return fvgs;
+  }
+  function detectMSS(candles, swings){
+    for(let i=candles.length-1;i>0;i--){
+      const priorSwings = swings.filter(s=>s.index<i);
+      if(!priorSwings.length) continue;
+      const lastHigh = [...priorSwings].reverse().find(s=>s.type==='high');
+      const lastLow = [...priorSwings].reverse().find(s=>s.type==='low');
+      if(lastHigh && candles[i].close > lastHigh.price) return {index:i, dir:'bull', level:lastHigh.price};
+      if(lastLow && candles[i].close < lastLow.price) return {index:i, dir:'bear', level:lastLow.price};
+    }
+    return null;
+  }
+  function avgRange(candles, n, endIdx){
+    let sum=0,count=0;
+    for(let i=Math.max(0,endIdx-n);i<endIdx;i++){ sum += (candles[i].high-candles[i].low); count++; }
+    return count? sum/count : 0;
+  }
+  function avgBody(candles, n, endIdx){
+    let sum=0,count=0;
+    for(let i=Math.max(0,endIdx-n);i<endIdx;i++){ sum += Math.abs(candles[i].close-candles[i].open); count++; }
+    return count? sum/count : 0;
+  }
+
+  // ---------- STRATEGY 1: BBMA COMPLETE ----------
+  function strat1_BBMA(candles, ind){
+    const n = candles.length-1;
+    const mid=ind.bbMid[n], up=ind.bbUpper[n], low=ind.bbLower[n], e50=ind.ema50[n];
+    if(mid===null || e50===null) return {matched:false, dir:'neutral', detail:'Not enough data for BB/EMA50.'};
+
+    let trend='range', trendLabel='Sideways/Range';
+    if(mid>e50){ trend='bull'; trendLabel = (low>e50) ? 'Ultra Strong Bullish' : 'Strong Bullish'; }
+    else if(mid<e50){ trend='bear'; trendLabel = (up<e50) ? 'Ultra Strong Bearish' : 'Strong Bearish'; }
+
+    let extreme=null;
+    for(let i=n;i>=Math.max(1,n-8);i--){
+      if(ind.bbUpper[i]!==null && candles[i].close>ind.bbUpper[i]){ extreme={index:i,type:'bearish_extreme'}; break; }
+      if(ind.bbLower[i]!==null && candles[i].close<ind.bbLower[i]){ extreme={index:i,type:'bullish_extreme'}; break; }
+    }
+    if(!extreme || trend==='range') return {matched:false, dir:'neutral', detail:`Trend: ${trendLabel}. No valid Extreme found in recent candles.`};
+
+    const bodyAtExtreme = Math.abs(candles[extreme.index].close-candles[extreme.index].open);
+    const bodyAfter = avgBody(candles, n-extreme.index, n+1) || bodyAtExtreme;
+    const mhv = bodyAfter < bodyAtExtreme*0.75;
+
+    let reentry=false;
+    for(let i=extreme.index+1;i<=n;i++){
+      const e5h=ind.ema5High[i], e5l=ind.ema5Low[i], e10=ind.ema10[i];
+      if(e5h!==null && candles[i].high>=e5h && candles[i].low<=e5h) reentry=true;
+      if(e5l!==null && candles[i].high>=e5l && candles[i].low<=e5l) reentry=true;
+      if(e10!==null && candles[i].high>=e10 && candles[i].low<=e10) reentry=true;
+    }
+
+    const bodyLast = Math.abs(candles[n].close-candles[n].open);
+    const avgB = avgBody(candles,10,n);
+    const widthNow = up-low, widthPrev = (ind.bbUpper[n-1]!==null)? ind.bbUpper[n-1]-ind.bbLower[n-1] : widthNow;
+    const momentumCandle = bodyLast > avgB*1.3 && widthNow > widthPrev;
+
+    const dirWanted = (extreme.type==='bullish_extreme') ? 'buy' : 'sell';
+    const trendOk = (dirWanted==='buy' && trend==='bull') || (dirWanted==='sell' && trend==='bear');
+    const lastCandleDir = candles[n].close>candles[n].open ? 'buy':'sell';
+    const momentumMatches = momentumCandle && lastCandleDir===dirWanted;
+
+    const allConfirmed = trendOk && mhv && reentry && momentumMatches;
+    const detail = `Trend: ${trendLabel} | Extreme: ${extreme.type} (candle ${extreme.index}) | MHV: ${mhv?'yes':'no'} | Re-entry: ${reentry?'yes':'no'} | Momentum: ${momentumMatches?'yes':'no'}`;
+    return {matched:allConfirmed, dir: allConfirmed?dirWanted:'neutral', detail};
+  }
+
+  // ---------- STRATEGY 2: CRT ----------
+  function strat2_CRT(candles){
+    const n=candles.length-1;
+    const cur=candles[n], prev=candles[n-1];
+    if(cur.low<prev.low && cur.close>=prev.low && cur.close<=prev.high){
+      return {matched:true, dir:'buy', detail:`Swept previous candle Low, closed back inside range. Target = this candle's own High (${cur.high.toFixed(5)}).`};
+    }
+    if(cur.high>prev.high && cur.close<=prev.high && cur.close>=prev.low){
+      return {matched:true, dir:'sell', detail:`Swept previous candle High, closed back inside range. Target = this candle's own Low (${cur.low.toFixed(5)}).`};
+    }
+    const avgR = avgRange(candles,20,n);
+    for(let m=n-2;m>=Math.max(1,n-10);m--){
+      const mother = candles[m];
+      const motherRange = mother.high-mother.low;
+      if(motherRange < avgR*1.5) continue;
+      let insideAll=true;
+      for(let i=m+1;i<n;i++){ if(candles[i].high>mother.high || candles[i].low<mother.low){ insideAll=false; break; } }
+      if(!insideAll) continue;
+      if(cur.low<mother.low && cur.close>=mother.low && cur.close<=mother.high){
+        return {matched:true, dir:'buy', detail:`Mother Candle (idx ${m}) Low swept, closed inside. Target = this candle's own High.`};
+      }
+      if(cur.high>mother.high && cur.close<=mother.high && cur.close>=mother.low){
+        return {matched:true, dir:'sell', detail:`Mother Candle (idx ${m}) High swept, closed inside. Target = this candle's own Low.`};
+      }
+    }
+    return {matched:false, dir:'neutral', detail:'No previous-candle or mother-candle sweep on the latest candle.'};
+  }
+
+  // ---------- STRATEGY 3: CISD ----------
+  function strat3_CISD(candles, swings){
+    const trend = lastSwingStructureTrend(swings);
+    const n=candles.length-1;
+    if(trend==='down'){
+      for(let i=n-1;i>=Math.max(1,n-6);i--){
+        const bear=candles[i];
+        if(bear.close<bear.open){
+          const bodyHigh = bear.open;
+          let alreadyBroken = false;
+          for(let j=i+1;j<n;j++){
+            if(candles[j].close > bodyHigh){ alreadyBroken = true; break; }
+          }
+          if(!alreadyBroken && candles[n].close > candles[n].open && candles[n].close > bodyHigh){
+            return {matched:true, dir:'buy', detail:`Bullish CISD: Current candle closed above bearish candle ${i}'s Body High (${bodyHigh.toFixed(5)}) during downtrend.`};
+          }
+        }
+      }
+    }
+    if(trend==='up'){
+      for(let i=n-1;i>=Math.max(1,n-6);i--){
+        const bull=candles[i];
+        if(bull.close>bull.open){
+          const bodyLow = bull.open;
+          let alreadyBroken = false;
+          for(let j=i+1;j<n;j++){
+            if(candles[j].close < bodyLow){ alreadyBroken = true; break; }
+          }
+          if(!alreadyBroken && candles[n].close < candles[n].open && candles[n].close < bodyLow){
+            return {matched:true, dir:'sell', detail:`Bearish CISD: Current candle closed below bullish candle ${i}'s Body Low (${bodyLow.toFixed(5)}) during uptrend.`};
+          }
+        }
+      }
+    }
+    return {matched:false, dir:'neutral', detail:`Swing structure trend: ${trend}. No fresh CISD flip found on the current candle.`};
+  }
+
+  // ---------- STRATEGY 4: PREVIOUS CANDLE SWEEP ----------
+  function strat4_PrevSweep(candles){
+    const n=candles.length-1;
+    const cur=candles[n], prev=candles[n-1];
+    if(cur.low<prev.low && cur.close>=prev.low){
+      return {matched:true, dir:'buy', detail:`Wick swept previous Low, close stayed inside range. Target = previous candle High (${prev.high.toFixed(5)}).`};
+    }
+    if(cur.high>prev.high && cur.close<=prev.high){
+      return {matched:true, dir:'sell', detail:`Wick swept previous High, close stayed inside range. Target = previous candle Low (${prev.low.toFixed(5)}).`};
+    }
+    return {matched:false, dir:'neutral', detail:'No previous-candle wick sweep on latest candle.'};
+  }
+
+  // ---------- STRATEGY 5: ICT WAVE REVERSAL ----------
+  function strat5_ICTWave(candles, swings){
+    const n=candles.length-1;
+    const fvgs = detectFVG(candles);
+    const mss = detectMSS(candles, swings);
+    if(!fvgs.length) return {matched:false, dir:'neutral', detail:'No FVG detected in recent structure.'};
+
+    const latestFVG = fvgs[fvgs.length-1];
+    const prevClose = candles[n-1].close;
+    const curClose = candles[n].close;
+    let freshBreak = false;
+    if (latestFVG.type === 'bull' && prevClose >= latestFVG.bottom && curClose < latestFVG.bottom) {
+      freshBreak = true;
+    } else if (latestFVG.type === 'bear' && prevClose <= latestFVG.top && curClose > latestFVG.top) {
+      freshBreak = true;
+    }
+
+    if(freshBreak){
+      const dir = latestFVG.type==='bull' ? 'sell' : 'buy';
+      return {matched:true, dir, detail:`iFVG signal (High Priority): Most recent FVG (idx ${latestFVG.index}) just broken by price on current candle.`};
+    }
+
+    if(mss){
+      const validOB = fvgs.find(f => f.index>mss.index-3 && f.index<mss.index+3 &&
+                       ((mss.dir==='bull' && f.type==='bull')||(mss.dir==='bear' && f.type==='bear')));
+      if(validOB){
+        const brokenAsBreaker = (mss.dir==='bull' && candles[n].low<=validOB.top && candles[n].close>validOB.bottom) ||
+                                 (mss.dir==='bear' && candles[n].high>=validOB.bottom && candles[n].close<validOB.top);
+        if(brokenAsBreaker){
+          const dir = mss.dir==='bull' ? 'buy':'sell';
+          return {matched:true, dir, detail:`Valid OB (with FVG + MSS) retested as Breaker Block near candle ${validOB.index}.`};
+        }
+        return {matched:false, dir:'neutral', detail:`Valid OB+FVG formed after MSS, but price hasn't retested the Breaker Block zone yet.`};
+      }
+    }
+    return {matched:false, dir:'neutral', detail:'FVG present but no MSS-confirmed Valid OB or iFVG break yet.'};
+  }
+
+  // ---------- STRATEGY 6: 3-CANDLE SWING ----------
+  function strat6_Swing(candles, swings){
+    const n=candles.length-1;
+    const recentSwings = swings.filter(s=>s.index>=n-6 && s.index<n);
+    for(const s of recentSwings){
+      if(s.type==='high' && candles[n].high>s.price && candles[n].close<s.price){
+        return {matched:true, dir:'sell', detail:`Swept 3-candle swing high (idx ${s.index}, ${s.price.toFixed(5)}), closed back inside.`};
+      }
+      if(s.type==='low' && candles[n].low<s.price && candles[n].close>s.price){
+        return {matched:true, dir:'buy', detail:`Swept 3-candle swing low (idx ${s.index}, ${s.price.toFixed(5)}), closed back inside.`};
+      }
+    }
+    return {matched:false, dir:'neutral', detail:'No recent valid swing sweep on latest candle.'};
+  }
+
+  // ---------- STRATEGY 7: CBDR ----------
+  function strat7_CBDR(candles, interval){
+    if(interval === '1day'){
+      return {matched:false, dir:'neutral', detail:'CBDR is only valid on intraday timeframes (H4 and below).'};
+    }
+    const withHour = candles.filter(c=>c.hourUTC!==undefined);
+    if(withHour.length<20) return {matched:false, dir:'neutral', detail:'Insufficient intraday timestamp data for CBDR.'};
+    const n=candles.length-1;
+    const rangeCandles = candles.slice(Math.max(0,n-30),n).filter(c=>{
+      const h=c.hourUTC; return (h>=18 || h<1);
+    });
+    if(rangeCandles.length<3) return {matched:false, dir:'neutral', detail:'CBDR window not found in loaded data range.'};
+    const hi = Math.max(...rangeCandles.map(c=>c.high));
+    const lo = Math.min(...rangeCandles.map(c=>c.low));
+    const cur = candles[n];
+    if(cur.low<lo && cur.close>lo) return {matched:true, dir:'buy', detail:`Swept below CBDR range Low (${lo.toFixed(5)}), closed back inside.`};
+    if(cur.high>hi && cur.close<hi) return {matched:true, dir:'sell', detail:`Swept above CBDR range High (${hi.toFixed(5)}), closed back inside.`};
+    return {matched:false, dir:'neutral', detail:`CBDR range: ${lo.toFixed(5)}–${hi.toFixed(5)}. No sweep yet.`};
+  }
+
+  // ---------- STRATEGY 8: CRT INTRADAY (TIME & PRICE) ----------
+  function strat8_CRTIntraday(candles, interval){
+    if(interval === '1day'){
+      return {matched:false, dir:'neutral', detail:'CRT Intraday is only valid on intraday timeframes (H4 and below).'};
+    }
+    const withHour = candles.filter(c=>c.hourUTC!==undefined);
+    if(withHour.length<10) return {matched:false, dir:'neutral', detail:'Insufficient intraday data.'};
+    const targetHours=[7,12,13];
+    const n=candles.length-1;
+    const marks = candles.slice(Math.max(0,n-40),n).filter(c=>targetHours.includes(c.hourUTC));
+    if(!marks.length) return {matched:false, dir:'neutral', detail:'No 3AM/8AM/9AM NY marker candles found in loaded window.'};
+    const hi = Math.max(...marks.map(c=>c.high));
+    const lo = Math.min(...marks.map(c=>c.low));
+    const cur = candles[n];
+    if(cur.low<lo && cur.close>=lo) return {matched:true, dir:'buy', detail:`Precise sweep of marker Low (${lo.toFixed(5)}), closed back inside range.`};
+    if(cur.high>hi && cur.close<=hi) return {matched:true, dir:'sell', detail:`Precise sweep of marker High (${hi.toFixed(5)}), closed back inside range.`};
+    return {matched:false, dir:'neutral', detail:`Marker range: ${lo.toFixed(5)}–${hi.toFixed(5)}. No valid sweep+close yet.`};
+  }
+
+  // ---------- STRATEGY 9: EMA ALIGNMENT ----------
+  function strat9_EMAAlign(candles, ind){
+    const n=candles.length-1;
+    const c=candles[n].close, e9=ind.ema9[n], e21=ind.ema21[n], e50=ind.ema50[n];
+    if(e9===null||e21===null||e50===null) return {matched:false, dir:'neutral', detail:'Not enough data for EMA 9/21/50.'};
+    if(c>e9 && e9>e21 && e21>e50) return {matched:true, dir:'buy', detail:`Sequential: Close(${c.toFixed(5)}) > EMA9 > EMA21 > EMA50.`};
+    if(c<e9 && e9<e21 && e21<e50) return {matched:true, dir:'sell', detail:`Sequential: Close(${c.toFixed(5)}) < EMA9 < EMA21 < EMA50.`};
+    return {matched:false, dir:'neutral', detail:'EMA 9/21/50 not sequentially aligned — ranging.'};
+  }
+
+  // ---------- STRATEGY 10: FIB OTE ----------
+  function strat10_FibOTE(candles, swings){
+    const n=candles.length-1;
+    const highs = swings.filter(s=>s.type==='high').slice(-1)[0];
+    const lows = swings.filter(s=>s.type==='low').slice(-1)[0];
+    if(!highs||!lows) return {matched:false, dir:'neutral', detail:'No confirmed swing high/low pair yet.'};
+    const cur=candles[n].close;
+    if(lows.index<highs.index){
+      const range=highs.price-lows.price;
+      const z618=highs.price-range*0.618, z786=highs.price-range*0.786;
+      if(cur<=z618 && cur>=z786) return {matched:true, dir:'buy', detail:`Price in 61.8–78.6% OTE zone (${z786.toFixed(5)}–${z618.toFixed(5)}) of swing Low→High.`};
+    } else {
+      const range=highs.price-lows.price;
+      const z618=lows.price+range*0.618, z786=lows.price+range*0.786;
+      if(cur>=z618 && cur<=z786) return {matched:true, dir:'sell', detail:`Price in 61.8–78.6% OTE zone (${z618.toFixed(5)}–${z786.toFixed(5)}) of swing High→Low.`};
+    }
+    return {matched:false, dir:'neutral', detail:'Price outside the 61.8–78.6% OTE retracement zone.'};
+  }
+
+  // ---------- STRATEGY 11: SMT DIVERGENCE (XAUUSD vs XAGUSD) ----------
+  function strat11_SMT(primaryCandles, correlatedCandles, primaryLabel, correlatedLabel){
+    const pSwings = findSwings(primaryCandles);
+    const oSwings = findSwings(correlatedCandles);
+    
+    const pLowSwings = pSwings.filter(s=>s.type==='low');
+    const oLowSwings = oSwings.filter(s=>s.type==='low');
+    const pHighSwings = pSwings.filter(s=>s.type==='high');
+    const oHighSwings = oSwings.filter(s=>s.type==='high');
+
+    if(pLowSwings.length >= 2) {
+      const pL1 = pLowSwings[pLowSwings.length - 1];
+      const pL0 = pLowSwings[pLowSwings.length - 2];
+      
+      const oL1 = oLowSwings.find(s => Math.abs(s.index - pL1.index) <= 5);
+      const oL0 = oLowSwings.find(s => Math.abs(s.index - pL0.index) <= 5);
+
+      if(oL1 && oL0 && oL1.index !== oL0.index) {
+        const pLowerLow = pL1.price < pL0.price;
+        const oLowerLow = oL1.price < oL0.price;
+        if(pLowerLow && !oLowerLow){
+          return {matched:true, dir:'buy', detail:`Bullish SMT: ${primaryLabel} made a Lower Low but ${correlatedLabel} made a Higher Low — divergence suggests reversal.`};
+        }
+        if(!pLowerLow && oLowerLow){
+          return {matched:true, dir:'buy', detail:`Bullish SMT: ${correlatedLabel} made a Lower Low but ${primaryLabel} made a Higher Low — divergence suggests reversal.`};
+        }
+      }
+    }
+
+    if(pHighSwings.length >= 2) {
+      const pH1 = pHighSwings[pHighSwings.length - 1];
+      const pH0 = pHighSwings[pHighSwings.length - 2];
+
+      const oH1 = oHighSwings.find(s => Math.abs(s.index - pH1.index) <= 5);
+      const oH0 = oHighSwings.find(s => Math.abs(s.index - pH0.index) <= 5);
+
+      if(oH1 && oH0 && oH1.index !== oH0.index) {
+        const pHigherHigh = pH1.price > pH0.price;
+        const oHigherHigh = oH1.price > oH0.price;
+        if(pHigherHigh && !oHigherHigh){
+          return {matched:true, dir:'sell', detail:`Bearish SMT: ${primaryLabel} made a Higher High but ${correlatedLabel} made a Lower High — divergence suggests reversal.`};
+        }
+        if(!pHigherHigh && oHigherHigh){
+          return {matched:true, dir:'sell', detail:`Bearish SMT: ${correlatedLabel} made a Higher High but ${primaryLabel} made a Lower High — divergence suggests reversal.`};
+        }
+      }
+    }
+
+    return {matched:false, dir:'neutral', detail:`No aligned SMT divergence between ${primaryLabel} and ${correlatedLabel} at current swings.`};
+  }
+
+  // ---------- STRATEGY 12: STRUCTURE WITH LIQUIDITY & FIBO (BY SK) ----------
+  // Ported 1:1 from the "Structure With Liquidity & Fibo BY SK" Pine Script:
+  // pivot-based swing structure (default length 15), BOS/CHoCH breaks, and
+  // buy-side / sell-side liquidity sweeps (equal-high/low based liquidity is
+  // visual-only in the original script and carries no alertcondition, so it
+  // is not scored here — only BOS, CHoCH and liquidity sweeps generate signals,
+  // exactly matching the script's six alertcondition() calls).
+  function strat12_StructureLiquidity(candles){
+    const sLen = 15; // "Swing Structure Length" input default
+    const atrSeries = ATR(candles, 14);
+    const n = candles.length - 1;
+
+    if (n < sLen * 2 + 5) {
+      return {matched:false, dir:'neutral', detail:'Not enough candle history for Swing Structure Length (15) pivot confirmation.'};
+    }
+
+    let swingHigh=null, swingHighBar=null, swingHighBroken=false, swingHighSwept=false;
+    let swingLow=null, swingLowBar=null, swingLowBroken=false, swingLowSwept=false;
+    let sDir = 0;
+    let lastSweepLabBar = -10000;
+    let lastEvent = null;      // most recent BOS/CHoCH
+    let lastSweepEvent = null; // most recent liquidity sweep
+
+    for (let i = sLen; i <= n; i++) {
+      const pivotIdx = i - sLen;
+      if (pivotIdx - sLen >= 0) {
+        // pivothigh(high, sLen, sLen) equivalent
+        let isPH = true;
+        const hv = candles[pivotIdx].high;
+        for (let k = pivotIdx - sLen; k <= pivotIdx + sLen; k++) {
+          if (k === pivotIdx) continue;
+          if (candles[k] && candles[k].high >= hv) { isPH = false; break; }
+        }
+        if (isPH) { swingHigh = hv; swingHighBar = pivotIdx; swingHighBroken = false; swingHighSwept = false; }
+
+        // pivotlow(low, sLen, sLen) equivalent
+        let isPL = true;
+        const lv = candles[pivotIdx].low;
+        for (let k = pivotIdx - sLen; k <= pivotIdx + sLen; k++) {
+          if (k === pivotIdx) continue;
+          if (candles[k] && candles[k].low <= lv) { isPL = false; break; }
+        }
+        if (isPL) { swingLow = lv; swingLowBar = pivotIdx; swingLowBroken = false; swingLowSwept = false; }
+      }
+
+      // Bullish BOS / CHoCH: close breaks above swing high
+      if (swingHigh!==null && !swingHighBroken && candles[i].close > swingHigh) {
+        const isCh = sDir === -1;
+        lastEvent = {type: isCh?'CHoCH':'BOS', dir:'bull', bar:i, level:swingHigh};
+        sDir = 1;
+        swingHighBroken = true;
+      }
+      // Bearish BOS / CHoCH: close breaks below swing low
+      if (swingLow!==null && !swingLowBroken && candles[i].close < swingLow) {
+        const isCh = sDir === 1;
+        lastEvent = {type: isCh?'CHoCH':'BOS', dir:'bear', bar:i, level:swingLow};
+        sDir = -1;
+        swingLowBroken = true;
+      }
+      // Buy-side liquidity sweep (wick above swing high, close back below = bearish signal)
+      if (swingHigh!==null && !swingHighBroken && !swingHighSwept && candles[i].high>swingHigh && candles[i].close<swingHigh && (i-lastSweepLabBar)>=5) {
+        lastSweepEvent = {dir:'sell', bar:i, level:swingHigh};
+        swingHighSwept = true;
+        lastSweepLabBar = i;
+      }
+      // Sell-side liquidity sweep (wick below swing low, close back above = bullish signal)
+      if (swingLow!==null && !swingLowBroken && !swingLowSwept && candles[i].low<swingLow && candles[i].close>swingLow && (i-lastSweepLabBar)>=5) {
+        lastSweepEvent = {dir:'buy', bar:i, level:swingLow};
+        swingLowSwept = true;
+        lastSweepLabBar = i;
+      }
+    }
+
+    // Only a fresh event on the LATEST candle counts as an active signal
+    if (lastEvent && lastEvent.bar === n) {
+      const dir = lastEvent.dir==='bull' ? 'buy' : 'sell';
+      return {matched:true, dir, detail:`${lastEvent.type}: candle closed ${dir==='buy'?'above':'below'} the swing ${dir==='buy'?'high':'low'} (${lastEvent.level.toFixed(5)}) — structure shifted ${dir==='buy'?'Bullish':'Bearish'}.`};
+    }
+    if (lastSweepEvent && lastSweepEvent.bar === n) {
+      const label = lastSweepEvent.dir==='buy' ? 'Sell-side liquidity swept (swing low)' : 'Buy-side liquidity swept (swing high)';
+      return {matched:true, dir: lastSweepEvent.dir, detail:`${label} at ${lastSweepEvent.level.toFixed(5)} — wick swept and rejected back inside range.`};
+    }
+
+    const trendLabel = sDir===1 ? 'Bullish (last confirmed break)' : (sDir===-1 ? 'Bearish (last confirmed break)' : 'Undefined');
+    const shLabel = swingHigh!==null ? swingHigh.toFixed(5) : 'n/a';
+    const slLabel = swingLow!==null ? swingLow.toFixed(5) : 'n/a';
+    return {matched:false, dir:'neutral', detail:`Structure trend: ${trendLabel}. No fresh BOS/CHoCH or liquidity sweep on current candle. Active swing high: ${shLabel} | Active swing low: ${slLabel}.`};
+  }
+
+  // ---------- ENGINE ----------
+  function runAllStrategies(candles, correlated, interval){
+    const ind = computeIndicators(candles);
+    const swings = findSwings(candles);
+    const list = [
+      {name:'1. BBMA Complete', fn:()=>strat1_BBMA(candles,ind)},
+      {name:'2. CRT', fn:()=>strat2_CRT(candles)},
+      {name:'3. CISD', fn:()=>strat3_CISD(candles,swings)},
+      {name:'4. Previous Candle Sweep', fn:()=>strat4_PrevSweep(candles)},
+      {name:'5. ICT Wave Reversal', fn:()=>strat5_ICTWave(candles,swings)},
+      {name:'6. 3-Candle Swing', fn:()=>strat6_Swing(candles,swings)},
+      {name:'7. CBDR', fn:()=>strat7_CBDR(candles, interval)},
+      {name:'8. CRT Intraday', fn:()=>strat8_CRTIntraday(candles, interval)},
+      {name:'9. EMA Alignment', fn:()=>strat9_EMAAlign(candles,ind)},
+      {name:'10. Fib OTE', fn:()=>strat10_FibOTE(candles,swings)},
+      {name:'12. Structure + Liquidity (SK)', fn:()=>strat12_StructureLiquidity(candles)},
+    ];
+    if(correlated){
+      list.push({name:'11. SMT Divergence', fn:()=>strat11_SMT(candles, correlated.candles, correlated.primaryLabel, correlated.otherLabel)});
+    }
+    return list.map(s => {
+      const r = s.fn();
+      let strength = 0;
+      if (r.matched) {
+        strength = 100;
+      } else {
+        if (s.name.includes('BBMA')) {
+          let score = 0;
+          if (r.detail.includes('Trend: Ultra Strong') || r.detail.includes('Trend: Strong')) score += 25;
+          if (r.detail.includes('MHV: yes')) score += 25;
+          if (r.detail.includes('Re-entry: yes')) score += 25;
+          if (r.detail.includes('Momentum: yes')) score += 25;
+          strength = score;
+        } else if (s.name.includes('EMA Alignment')) {
+          const c = candles[candles.length-1].close;
+          const e9 = ind.ema9[ind.ema9.length-1];
+          const e21 = ind.ema21[ind.ema21.length-1];
+          if (e9 && e21) {
+            if ((c > e9 && e9 > e21) || (c < e9 && e9 < e21)) strength = 60;
+          }
+        } else if (s.name.includes('Fib OTE')) {
+          const c = candles[candles.length-1].close;
+          const highs = swings.filter(x=>x.type==='high').slice(-1)[0];
+          const lows = swings.filter(x=>x.type==='low').slice(-1)[0];
+          if (highs && lows) {
+            const range = Math.abs(highs.price - lows.price);
+            if (range > 0) {
+              const retracement = Math.abs(c - (lows.index < highs.index ? lows.price : highs.price)) / range;
+              if (retracement >= 0.5 && retracement <= 0.85) strength = 75;
+              else if (retracement >= 0.3 && retracement <= 0.9) strength = 40;
+            }
+          }
+        } else if (r.detail.includes('swept') || r.detail.includes('Swept') || r.detail.includes('Wick swept')) {
+          strength = 50;
+        } else if (s.name.includes('CBDR') || s.name.includes('CRT Intraday')) {
+          if (r.detail.includes('range:')) strength = 30;
+        }
+      }
+      return {name: s.name, ...r, strength};
+    });
+  }
+
+  function buildVerdict(results, candles){
+    const buys = results.filter(r=>r.matched && r.dir==='buy').length;
+    const sells = results.filter(r=>r.matched && r.dir==='sell').length;
+    const total = results.length;
+    let dir='wait', label='WAIT', score = Math.max(buys,sells);
+    if(buys>sells && buys>=1){ dir='buy'; }
+    if(sells>buys && sells>=1){ dir='sell'; }
+    
+    // Calculate total bullish & bearish strengths
+    let sumBuy = 0;
+    let sumSell = 0;
+    results.forEach(r => {
+      if (r.matched) {
+        if (r.dir === 'buy') sumBuy += 100;
+        if (r.dir === 'sell') sumSell += 100;
+      } else {
+        if (r.dir === 'buy' || (r.detail.includes('buy') || r.detail.includes('Bullish') || r.detail.includes('Low swept'))) {
+          sumBuy += r.strength;
+        } else if (r.dir === 'sell' || (r.detail.includes('sell') || r.detail.includes('Bearish') || r.detail.includes('High swept'))) {
+          sumSell += r.strength;
+        }
+      }
+    });
+    const bullishPct = Math.min(100, Math.round((sumBuy / (total * 100)) * 100));
+    const bearishPct = Math.min(100, Math.round((sumSell / (total * 100)) * 100));
+
+    if(buys===0 && sells===0){ return {dir:'wait', label:'NO TRADE', score:0, total, bullishPct, bearishPct}; }
+    if(buys>0 && sells>0 && buys===sells){ return {dir:'wait', label:'WAIT — conflicting signals', score, total, bullishPct, bearishPct}; }
+
+    if(score>=6) label = dir==='buy' ? 'STRONG BUY':'STRONG SELL';
+    else if(score>=4) label = dir==='buy' ? 'MEDIUM BUY':'MEDIUM SELL';
+    else if(score>=2) label = dir==='buy' ? 'WEAK BUY':'WEAK SELL';
+    else { dir='wait'; label='WAIT'; }
+
+    return {dir, label, score, total, bullishPct, bearishPct};
+  }
+
+  function buildTradeLevels(candles, dir, atrValue){
+    const n=candles.length-1;
+    const cur=candles[n];
+    const entry = cur.close;
+    const slDistance = atrValue * 1.5;
+    let sl, tp1, tp2, risk;
+    if(dir==='buy'){
+      sl = entry - slDistance;
+      risk = entry - sl;
+      tp1 = entry + risk*2; // 1:2
+      tp2 = entry + risk*3; // 1:3
+    } else {
+      sl = entry + slDistance;
+      risk = sl - entry;
+      tp1 = entry - risk*2; // 1:2
+      tp2 = entry - risk*3; // 1:3
+    }
+    return {entry, sl, tp1, tp2, atr: atrValue, rr1:2, rr2:3};
+  }
+
+  // ---------- CANDLE DATA FETCH WITH PROXY RETRY (CORS SAFE) ----------
+  async function fetchWithTimeout(url, ms) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      return res;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchWithProxy(targetUrl) {
+    // Ordered roughly by real-world reliability; each attempt has its own timeout
+    // so one dead proxy can't stall the whole chain for too long.
+    const proxies = [
+      url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+      url => `https://thingproxy.freeboard.io/fetch/${url}`,
+      url => `https://test.cors.workers.dev/?${url}`
+    ];
+
+    async function attemptAll() {
+      let lastErr = null;
+      for (const getProxyUrl of proxies) {
+        const proxyUrl = getProxyUrl(targetUrl);
+        try {
+          const res = await fetchWithTimeout(proxyUrl, 9000);
+          if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+
+          const text = await res.text();
+          try {
+            return JSON.parse(text);
+          } catch (parseErr) {
+            throw new Error('Proxy returned non-JSON response (likely blocked or rate-limited).');
+          }
+        } catch (err) {
+          const reason = err.name === 'AbortError' ? 'Timed out after 9s' : err.message;
+          console.warn(`Proxy failed: ${proxyUrl}`, reason);
+          lastErr = new Error(reason);
+        }
+      }
+      throw lastErr || new Error('unknown');
+    }
+
+    try {
+      // First pass through all proxies
+      return await attemptAll();
+    } catch (firstErr) {
+      // Brief pause then a second pass — many failures are transient rate limits
+      await new Promise(r => setTimeout(r, 1500));
+      try {
+        return await attemptAll();
+      } catch (secondErr) {
+        throw new Error('All CORS proxies failed to fetch the data (they may be temporarily down, rate-limited, or blocked from your network/region). Please try again in a moment. Detail: ' + secondErr.message);
+      }
+    }
+  }
+
+  // ---------- DATA FETCH (Multi-Source Router) ----------
+  async function fetchCandles(symbol, interval){
+    const symbolUpper = symbol.toUpperCase().trim();
+    
+    // 1. Check if we want Crypto (Fetch from Binance - FREE & Unlimited)
+    const binanceSymbols = {
+      'BTC/USDT': 'BTCUSDT',
+      'ETH/USDT': 'ETHUSDT',
+      'BTC/USD': 'BTCUSDT',
+      'ETH/USD': 'ETHUSDT'
+    };
+
+    if (binanceSymbols[symbolUpper]) {
+      const binanceSymbol = binanceSymbols[symbolUpper];
+      const binanceInterval = BINANCE_INTERVALS[interval] || '1h';
+      const url = `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${binanceInterval}&limit=180`;
+      
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!Array.isArray(data)) {
+        throw new Error('Binance Crypto API error: ' + (data.msg || 'Invalid response'));
+      }
+      return data.map(v => {
+        const dt = new Date(v[0]);
+        return {
+          time: dt.toISOString().replace('T', ' ').substring(0, 19),
+          open: parseFloat(v[1]),
+          high: parseFloat(v[2]),
+          low: parseFloat(v[3]),
+          close: parseFloat(v[4]),
+          hourUTC: dt.getUTCHours()
+        };
+      });
+    }
+
+    // 2. Otherwise, route all Forex, Metals, and Indices to Yahoo Finance (FREE, No API Key, No limitations)
+    let yahooSymbol = '';
+    if (symbolUpper === 'XAU/USD') {
+      yahooSymbol = 'GC=F'; // Gold Futures
+    } else if (symbolUpper === 'XAG/USD') {
+      yahooSymbol = 'SI=F'; // Silver Futures
+    } else if (symbolUpper === 'XPT/USD') {
+      yahooSymbol = 'PL=F'; // Platinum Futures
+    } else if (symbolUpper === 'US30') {
+      yahooSymbol = '^DJI'; // Dow Jones Industrial Average
+    } else if (symbolUpper === 'NAS100') {
+      yahooSymbol = '^NDX'; // Nasdaq 100
+    } else if (symbolUpper === 'SPX500') {
+      yahooSymbol = '^GSPC'; // S&P 500
+    } else if (symbolUpper === 'GER30') {
+      yahooSymbol = '^GDAXI'; // DAX Performance Index
+    } else if (symbolUpper === 'UK100') {
+      yahooSymbol = '^FTSE'; // FTSE 100 Index
+    } else if (symbolUpper.includes('/')) {
+      yahooSymbol = symbolUpper.replace('/', '') + '=X'; // e.g. "EUR/USD" -> "EURUSD=X"
+    } else {
+      yahooSymbol = symbolUpper + '=X';
+    }
+
+    const yahooIntervals = {
+      '5min': '5m',
+      '15min': '15m',
+      '1h': '1h',
+      '4h': '1h', // Fetch 1h and aggregate into 4h
+      '1day': '1d'
+    };
+    
+    const yahooRanges = {
+      '5min': '5d',
+      '15min': '10d',
+      '1h': '30d',
+      '4h': '60d',
+      '1day': '365d'
+    };
+
+    const yInterval = yahooIntervals[interval] || '1h';
+    const yRange = yahooRanges[interval] || '30d';
+    
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${yahooSymbol}?interval=${yInterval}&range=${yRange}`;
+    
+    const data = await fetchWithProxy(targetUrl);
+
+    if (!data.chart || !data.chart.result || !data.chart.result[0]) {
+      throw new Error('Yahoo Finance API error: Symbol not found or data unavailable.');
+    }
+
+    const result = data.chart.result[0];
+    const timestamps = result.timestamp;
+    const indicators = result.indicators.quote[0];
+    
+    if (!timestamps || !indicators || !indicators.close) {
+      throw new Error('No candle data returned from Yahoo Finance.');
+    }
+
+    let candles = [];
+    for (let i = 0; i < timestamps.length; i++) {
+      if (indicators.open[i] === null || indicators.high[i] === null || indicators.low[i] === null || indicators.close[i] === null) {
+        continue;
+      }
+      
+      const dt = new Date(timestamps[i] * 1000);
+      candles.push({
+        time: dt.toISOString().replace('T', ' ').substring(0, 19),
+        open: parseFloat(indicators.open[i]),
+        high: parseFloat(indicators.high[i]),
+        low: parseFloat(indicators.low[i]),
+        close: parseFloat(indicators.close[i]),
+        hourUTC: dt.getUTCHours()
+      });
+    }
+
+    if (interval === '4h') {
+      candles = aggregateCandles(candles, 4);
+    }
+
+    return candles.slice(-180);
+  }
+
+  // ---------- TRADINGVIEW CHART WIDGET LOADER ----------
+  let lastLoadedChartSymbol = null;
+  let lastLoadedChartInterval = null;
+
+  function loadTradingViewChart(symbol, interval) {
+    const tvIntervals = {
+      '5min': '5',
+      '15min': '15',
+      '1h': '60',
+      '4h': '240',
+      '1day': 'D',
+      'multiple': '60'
+    };
+    
+    let tvSymbol = '';
+    const symbolUpper = symbol.toUpperCase().trim();
+    const chartInterval = interval === 'multiple' ? '1h' : interval;
+    
+    if (symbolUpper === 'XAU/USD') tvSymbol = 'OANDA:XAUUSD';
+    else if (symbolUpper === 'XAG/USD') tvSymbol = 'OANDA:XAGUSD';
+    else if (symbolUpper === 'XPT/USD') tvSymbol = 'OANDA:XPTUSD';
+    else if (symbolUpper === 'US30') tvSymbol = 'OANDA:US30USD';
+    else if (symbolUpper === 'NAS100') tvSymbol = 'OANDA:NAS100USD';
+    else if (symbolUpper === 'SPX500') tvSymbol = 'OANDA:SPX500USD';
+    else if (symbolUpper === 'GER30') tvSymbol = 'OANDA:DE30EUR';
+    else if (symbolUpper === 'UK100') tvSymbol = 'OANDA:UK100GBP';
+    else if (symbolUpper.includes('/')) {
+      tvSymbol = 'OANDA:' + symbolUpper.replace('/', '');
+    } else {
+      tvSymbol = 'OANDA:' + symbolUpper;
+    }
+    
+    if (symbolUpper.includes('BTC') || symbolUpper.includes('ETH')) {
+      tvSymbol = 'BINANCE:' + symbolUpper.replace('/', '');
+    }
+
+    const intervalCode = tvIntervals[chartInterval] || '60';
+    const container = document.getElementById('tradingview_chart');
+    if (!container) return;
+    
+    // Skip loading if already loaded with the same parameters
+    if (container.innerHTML !== '' && lastLoadedChartSymbol === symbolUpper && lastLoadedChartInterval === chartInterval) {
+      return;
+    }
+    
+    lastLoadedChartSymbol = symbolUpper;
+    lastLoadedChartInterval = chartInterval;
+    
+    container.innerHTML = '';
+      if (window.TradingView) {
+        new TradingView.widget({
+          "width": "100%",
+          "height": "100%",
+          "symbol": tvSymbol,
+          "interval": intervalCode,
+          "timezone": "Etc/UTC",
+          "theme": "dark",
+          "style": "1",
+          "locale": "en",
+          "toolbar_bg": "#161b25",
+          "enable_publishing": false,
+          "hide_side_toolbar": false,
+          "allow_symbol_change": true,
+          "show_popup_button": true,
+          "popup_width": "1000",
+          "popup_height": "650",
+          "hide_volume": true,
+          "container_id": "tradingview_chart"
+        });
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://s3.tradingview.com/tv.js';
+        script.type = 'text/javascript';
+        script.onload = () => {
+          new TradingView.widget({
+            "width": "100%",
+            "height": "100%",
+            "symbol": tvSymbol,
+            "interval": intervalCode,
+            "timezone": "Etc/UTC",
+            "theme": "dark",
+            "style": "1",
+            "locale": "en",
+            "toolbar_bg": "#161b25",
+            "enable_publishing": false,
+            "hide_side_toolbar": false,
+            "allow_symbol_change": true,
+            "show_popup_button": true,
+            "popup_width": "1000",
+            "popup_height": "650",
+            "hide_volume": true,
+            "container_id": "tradingview_chart"
+          });
+        };
+        document.head.appendChild(script);
+      }
+    }
+  // ---------- GLOBAL LANGUAGE SWITCH FUNCTION ----------
+  window.switchExplanationLanguage = function(lang) {
+    const urContent = document.getElementById('explanation-ur');
+    const enContent = document.getElementById('explanation-en');
+    const urBtn = document.getElementById('btn-lang-ur');
+    const enBtn = document.getElementById('btn-lang-en');
+    
+    if (lang === 'ur') {
+      if (urContent) urContent.style.display = 'block';
+      if (enContent) enContent.style.display = 'none';
+      if (urBtn) urBtn.classList.add('active');
+      if (enBtn) enBtn.classList.remove('active');
+    } else {
+      if (urContent) urContent.style.display = 'none';
+      if (enContent) enContent.style.display = 'block';
+      if (urBtn) urBtn.classList.remove('active');
+      if (enBtn) enBtn.classList.add('active');
+    }
+  };
+
+  // ---------- UI ----------
+  const root = document.getElementById('app-root');
+  
+  let state = { 
+    loading:false, 
+    error:null, 
+    results:null, 
+    verdict:null, 
+    levels:null, 
+    symbol: localStorage.getItem('confluence_symbol') || 'XAU/USD', 
+    interval: localStorage.getItem('confluence_interval') || '1h', 
+    lastPrice:null,
+    triggerTime:null,
+    scanner: {}
+  };
+
+  const symbolOptions = [
+    { 
+      group: 'Metals (OANDA CFDs - 100% FREE)', 
+      items: [
+        ['XAU/USD', 'Gold Spot (XAU/USD)'],
+        ['XAG/USD', 'Silver Spot (XAG/USD)'],
+        ['XPT/USD', 'Platinum Spot (XPT/USD)']
+      ] 
+    },
+    { 
+      group: 'Stock Indices (OANDA CFDs - 100% FREE)', 
+      items: [
+        ['US30', 'Dow Jones 30 (US30)'],
+        ['NAS100', 'Nasdaq 100 (NAS100)'],
+        ['SPX500', 'S&P 500 (SPX500)'],
+        ['GER30', 'DAX 40 (GER30)'],
+        ['UK100', 'FTSE 100 (UK100)']
+      ] 
+    },
+    { 
+      group: 'Forex Major Pairs (OANDA Feed - 100% FREE)', 
+      items: [
+        ['EUR/USD', 'EUR/USD'],
+        ['GBP/USD', 'GBP/USD'],
+        ['USD/JPY', 'USD/JPY'],
+        ['USD/CHF', 'USD/CHF'],
+        ['AUD/USD', 'AUD/USD'],
+        ['USD/CAD', 'USD/CAD'],
+        ['NZD/USD', 'NZD/USD']
+      ] 
+    },
+    { 
+      group: 'Forex Cross Pairs (OANDA Feed - 100% FREE)', 
+      items: [
+        ['EUR/GBP', 'EUR/GBP'],
+        ['EUR/JPY', 'EUR/JPY'],
+        ['GBP/JPY', 'GBP/JPY'],
+        ['EUR/AUD', 'EUR/AUD'],
+        ['GBP/AUD', 'GBP/AUD'],
+        ['AUD/JPY', 'AUD/JPY'],
+        ['EUR/CAD', 'EUR/CAD'],
+        ['GBP/CAD', 'GBP/CAD'],
+        ['CAD/JPY', 'CAD/JPY'],
+        ['CHF/JPY', 'CHF/JPY'],
+        ['NZD/JPY', 'NZD/JPY'],
+        ['EUR/CHF', 'EUR/CHF'],
+        ['GBP/CHF', 'GBP/CHF']
+      ] 
+    },
+    { 
+      group: 'Forex Exotic/Minor Pairs (OANDA Feed - 100% FREE)', 
+      items: [
+        ['USD/TRY', 'USD/TRY (Turkish Lira)'],
+        ['USD/MXN', 'USD/MXN (Mexican Peso)'],
+        ['USD/SGD', 'USD/SGD (Singapore Dollar)'],
+        ['USD/ZAR', 'USD/ZAR (South African Rand)'],
+        ['USD/CNH', 'USD/CNH (Chinese Yuan)'],
+        ['EUR/TRY', 'EUR/TRY']
+      ] 
+    },
+    { 
+      group: 'Crypto (Binance Feed - 100% FREE)', 
+      items: [
+        ['BTC/USDT', 'Bitcoin (BTC/USDT)'],
+        ['ETH/USDT', 'Ethereum (ETH/USDT)']
+      ] 
+    },
+    { 
+      group: 'Custom', 
+      items: [
+        ['__custom__', 'Type any forex symbol…']
+      ] 
+    }
+  ];
+
+  const intervalOptions = [
+    ['5min', 'M5'],
+    ['15min', 'M15'],
+    ['1h', 'H1'],
+    ['4h', 'H4'],
+    ['1day', 'Daily'],
+    ['multiple', 'Multiple Signals (All Timeframes)']
+  ];
+
+  function render(){
+    const storedCustomSymbol = localStorage.getItem('confluence_custom_symbol') || '';
+    const isCustom = state.symbol === '__custom__';
+
+    const selectOptionsHtml = symbolOptions.map(g => `
+      <optgroup label="${g.group}">
+        ${g.items.map(item => `<option value="${item[0]}" ${state.symbol === item[0] ? 'selected' : ''}>${item[1]}</option>`).join('')}
+      </optgroup>
+    `).join('');
+
+    const intervalOptionsHtml = intervalOptions.map(item => `
+      <option value="${item[0]}" ${state.interval === item[0] ? 'selected' : ''}>${item[1]}</option>
+    `).join('');
+
+    root.innerHTML = `
+      <div class="wrap">
+        <div class="header">
+          <div>
+            <div class="title">KHAN SIGNALS</div>
+            <div class="subtitle">12-strategy signal engine — 100% FREE & Unlimited (No API Key Required)</div>
+          </div>
+          <div class="badge">OANDA & Binance Feeds</div>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label>Instrument</label>
+            <select id="symbol">
+              ${selectOptionsHtml}
+            </select>
+            <input id="customSymbol" type="text" placeholder="e.g. GBP/NZD" value="${storedCustomSymbol}" style="display:${isCustom ? 'block' : 'none'};margin-top:6px;" />
+          </div>
+          <div class="field">
+            <label>Timeframe</label>
+            <select id="interval">
+              ${intervalOptionsHtml}
+            </select>
+          </div>
+          <button class="runbtn" id="runBtn">${state.loading?'Analyzing…':'Analyze'}</button>
+        </div>
+
+        <div class="status ${state.error?'err':''}">${state.error ? state.error : (state.results ? `${state.symbol} · ${state.interval} · last close ${state.lastPrice}` : '')}</div>
+
+        ${state.results ? renderResults() : `<div class="panel"><div class="empty">Choose any OANDA pair or type a custom one. Click Analyze to run all 12 strategies instantly.</div></div>`}
+
+        <!-- Multi-Timeframe Scanner Panel -->
+        ${state.results ? `
+          <div class="panel" style="margin-top: 20px;">
+            <h3 style="margin: 0 0 16px 0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <span>Multi-Timeframe Scanner & Sharing</span>
+              <span style="font-size: 11px; color: var(--muted); text-transform: none; font-weight:normal;">Click "Share Card 📷" to copy any signal card as a picture to clipboard!</span>
+            </h3>
+            <div class="scanner-grid">
+              ${renderScannerCard('5min')}
+              ${renderScannerCard('15min')}
+              ${renderScannerCard('1h')}
+              ${renderScannerCard('4h')}
+              ${renderScannerCard('1day')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Live TradingView Chart Widget Card (Moved to the bottom) -->
+        <div id="chartPanel" class="panel" style="margin-top: 20px; margin-bottom: 20px; display: ${state.results ? 'block' : 'none'}; padding: 16px; position: relative;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 id="chartTitle" style="margin: 0;">Live Interactive Chart</h3>
+            <button id="fullscreenBtn" class="runbtn" style="height: 30px; padding: 0 15px; font-size: 11px; background: var(--panel-2); color: var(--amber); border: 1px solid var(--border); box-shadow: none;">Fullscreen ⛶</button>
+          </div>
+          <div id="chartSignalOverlay" style="margin-bottom: 12px; display: none;"></div>
+          <div class="tradingview-widget-container" style="height: 400px; width: 100%;">
+            <div id="tradingview_chart" style="height: 100%; width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          This tool applies rule-based approximations of discretionary trading concepts (BBMA, ICT/SMC, CRT) for analysis purposes only. It is not financial advice. Confluence signals do not guarantee profitable outcomes. Always manage risk.
+        </div>
+      </div>
+    `;
+
+    document.getElementById('runBtn').onclick = onAnalyze;
+    document.getElementById('runBtn').disabled = state.loading;
+    document.getElementById('symbol').onchange = (e)=>{
+      state.symbol = e.target.value;
+      document.getElementById('customSymbol').style.display = (e.target.value==='__custom__') ? 'block':'none';
+    };
+    document.getElementById('interval').onchange = (e)=>{
+      state.interval = e.target.value;
+    };
+ 
+    if (state.results) {
+      loadTradingViewChart(state.symbol, state.interval);
+    }
+
+    // Bind fullscreen button
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    if (fullscreenBtn) {
+      fullscreenBtn.onclick = () => {
+        const chartPanel = document.getElementById('chartPanel');
+        if (!document.fullscreenElement) {
+          chartPanel.requestFullscreen().catch(err => {
+            console.error(`Error entering fullscreen: ${err.message}`);
+          });
+          fullscreenBtn.innerHTML = 'Exit Fullscreen ⛶';
+        } else {
+          document.exitFullscreen();
+          fullscreenBtn.innerHTML = 'Fullscreen ⛶';
+        }
+      };
+    }
+  }
+
+  function dirBadge(dir){
+    if(dir==='buy') return `<span class="dir buy">BUY</span>`;
+    if(dir==='sell') return `<span class="dir sell">SELL</span>`;
+    return `<span class="dir neutral">—</span>`;
+  }
+
+  function renderResults(){
+    if (state.interval === 'multiple') {
+      const scannerKeys = ['5min', '15min', '1h', '4h', '1day'];
+      const activeTimeframes = scannerKeys.filter(k => {
+        const d = state.scanner[k];
+        return d && !d.loading && !d.error && d.verdict && (d.verdict.dir === 'buy' || d.verdict.dir === 'sell');
+      });
+
+      const loadingCount = scannerKeys.filter(k => state.scanner[k] && state.scanner[k].loading).length;
+      
+      let cardsHtml = '';
+      if (loadingCount > 0) {
+        cardsHtml = `
+          <div class="panel" style="grid-column: span 3; text-align: center; padding: 50px 20px;">
+            <div class="spinner" style="border: 3px solid rgba(255,255,255,0.1); border-left-color: var(--amber); border-radius: 50%; width: 28px; height: 28px; animation: spin 1s linear infinite; margin: 0 auto 15px auto;"></div>
+            <div style="font-size: 15px; color: var(--text); font-weight: 700;">Scanning all timeframes...</div>
+            <div style="font-size: 12px; color: var(--muted); margin-top: 5px;">(${5 - loadingCount}/5 complete). Spacing requests to prevent CORS blockages.</div>
+          </div>
+        `;
+      } else if (activeTimeframes.length === 0) {
+        cardsHtml = `
+          <div class="panel" style="grid-column: span 3; text-align: center; padding: 60px 20px;">
+            <div style="font-size: 40px; margin-bottom: 12px;">🔍</div>
+            <div style="font-size: 16px; color: var(--text); font-weight: 700;">No Active Signals Found</div>
+            <p style="font-size: 13.5px; color: var(--muted); max-width: 450px; margin: 8px auto 0 auto; line-height: 1.6;">
+              All scanned timeframes (5m, 15m, 1h, 4h, Daily) are currently in a **Ranging / Neutral state**. Wait for a clear breakout sweep or try analyzing another instrument.
+            </p>
+          </div>
+        `;
+      } else {
+        cardsHtml = activeTimeframes.map(tf => {
+          const d = state.scanner[tf];
+          const v = d.verdict;
+          const levels = d.levels;
+          const vClass = v.dir==='buy'?'buy':(v.dir==='sell'?'sell':'wait');
+          const gaugeColor = vClass==='buy'?'var(--buy)':(vClass==='sell'?'var(--sell)':'var(--amber)');
+          const pktTime = formatTimezone(d.triggerTime, 'Asia/Karachi');
+          const nyTime = formatTimezone(d.triggerTime, 'America/New_York');
+
+          return `
+            <div class="panel" id="main-signal-card-${tf}" style="display:flex; flex-direction:column; justify-content:space-between; position:relative; box-shadow: 0 4px 20px rgba(0,0,0,0.25);">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom:10px; margin-bottom:12px;">
+                  <span style="font-size:10px; font-weight:800; color:var(--amber); letter-spacing:0.06em;">KHAN SIGNALS MULTI-SETUP</span>
+                  <span style="font-size:10px; font-family:var(--mono); background:var(--panel-2); padding:3px 8px; border-radius:5px; font-weight:700; color:#fff;">${tf.toUpperCase()}</span>
+                </div>
+                
+                <div style="font-size:18px; font-weight:800; color:#fff; margin-bottom:4px; text-align:center;">${state.symbol.toUpperCase()}</div>
+                <div style="font-size: 12px; color: var(--muted); text-align:center; margin-bottom:12px;">Current Close Price: <strong>${d.lastPrice}</strong></div>
+                
+                <div class="verdict ${vClass}" style="font-size:14px; padding:10px; margin: 5px 0 15px 0; text-align:center; border-radius:8px; font-weight:800; font-family:var(--mono); border: 1px solid ${vClass==='buy'?'rgba(51, 209, 122, 0.3)':(vClass==='sell'?'rgba(255, 95, 109, 0.3)':'rgba(230, 162, 60, 0.3)')}; background:${vClass==='buy'?'var(--buy-dim)':(vClass==='sell'?'var(--sell-dim)':'var(--amber-dim)')}; color:${gaugeColor};">
+                  ${v.label}
+                </div>
+
+                <!-- Buyer vs Seller Forces -->
+                <div style="margin-bottom:15px; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border);">
+                  <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--buy); font-weight:700; margin-bottom:6px;">
+                    <span>Bullish Force:</span> <span>${v.bullishPct}%</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--sell); font-weight:700; margin-bottom:4px;">
+                    <span>Bearish Force:</span> <span>${v.bearishPct}%</span>
+                  </div>
+                  <div style="font-size: 10px; color: var(--muted); text-align: center; margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 4px;">
+                    PK: ${pktTime} | NY: ${nyTime}
+                  </div>
+                </div>
+
+                <!-- Levels Table -->
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--mono); font-size: 13px; display:flex; flex-direction:column; gap:6px;">
+                  <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted); font-weight: 500;">Entry Price:</span><strong style="color:#fff; font-size:13.5px;">${levels.entry.toFixed(5)}</strong></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:var(--sell); font-weight: 500;">Stop Loss:</span><strong style="color:var(--sell); font-size:13.5px;">${levels.sl.toFixed(5)}</strong></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:var(--buy); font-weight: 500;">Target 1 (1:2):</span><strong style="color:var(--buy); font-size:13.5px;">${levels.tp1.toFixed(5)}</strong></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:var(--buy); font-weight: 500;">Target 2 (1:3):</span><strong style="color:var(--buy); font-size:13.5px;">${levels.tp2.toFixed(5)}</strong></div>
+                </div>
+              </div>
+              
+              <button class="share-btn runbtn" onclick="shareMainCardAsImage('${tf}')" style="margin-top:20px; width:100%; height:38px; font-size:12px; display:flex; justify-content:center; align-items:center; gap:8px; background:var(--panel-2); color:var(--amber); border:1px solid var(--border); box-shadow:none; font-weight:700;" data-html2canvas-ignore="true">
+                Share Card 📷
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      return `
+        <div style="grid-column: span 2; margin-bottom: 5px;">
+          <div style="font-size: 14px; text-transform: uppercase; color: var(--text); font-weight: 700; letter-spacing:0.04em; margin-bottom: 10px;">Active Signals Summary (All Timeframes)</div>
+        </div>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); width: 100%; gap: 20px; grid-column: span 2;">
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    const rows = state.results.map(r=>`
+      <tr>
+        <td>
+          <span class="dot ${r.matched?'on':'off'}"></span>
+          <span class="sname">${r.name}</span>
+          <div class="sdetail">${r.detail}</div>
+        </td>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px; margin-top: 4px;">
+            <div style="width:50px; background:#1f2430; height:6px; border-radius:3px; overflow:hidden; border: 1px solid rgba(255,255,255,0.05);">
+              <div style="width:${r.strength}%; background:${r.strength >= 80 ? 'var(--buy)' : (r.strength >= 50 ? 'var(--amber)' : '#ff5f6d')}; height:100%;"></div>
+            </div>
+            <span style="font-family:var(--mono); font-weight:700; font-size:11px; color: ${r.strength >= 80 ? 'var(--buy)' : (r.strength >= 50 ? 'var(--amber)' : 'var(--muted)')};">${r.strength}%</span>
+          </div>
+        </td>
+        <td>${dirBadge(r.matched?r.dir:'neutral')}</td>
+      </tr>
+    `).join('');
+
+    const v = state.verdict;
+    const vClass = v.dir==='buy'?'buy':(v.dir==='sell'?'sell':'wait');
+    const gaugeColor = vClass==='buy'?'var(--buy)':(vClass==='sell'?'var(--sell)':'var(--amber)');
+    const pct = v.score/v.total;
+    const circumference = 2*Math.PI*54;
+    const dash = circumference*pct;
+
+    let explanationHtml = '';
+    let pnlHtml = '';
+
+    if (v.dir === 'buy' || v.dir === 'sell') {
+      const L = state.levels;
+      const isBuy = v.dir === 'buy';
+      
+      const matchedStrats = state.results.filter(r => r.matched);
+      let stratListUr = matchedStrats.map(s => `<li><strong>${s.name}:</strong> ${s.detail}</li>`).join('');
+      let stratListEn = matchedStrats.map(s => `<li><strong>${s.name}:</strong> ${s.detail}</li>`).join(''); // Using same details as they are descriptive
+      
+      explanationHtml = `
+        <div class="reason" style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+          <!-- Multi-language Tabs -->
+          <div class="lang-tabs">
+            <button id="btn-lang-ur" class="lang-tab-btn active" onclick="switchExplanationLanguage('ur')">Roman Urdu</button>
+            <button id="btn-lang-en" class="lang-tab-btn" onclick="switchExplanationLanguage('en')">English</button>
+          </div>
+
+          <!-- Roman Urdu Content -->
+          <div id="explanation-ur" class="tab-content">
+            <p style="font-size: 15.5px; color: var(--text); line-height: 1.6; margin: 0;">
+              Market me <strong>${v.label}</strong> signal generate hua hai. Total <strong>${v.score}/${v.total} strategies</strong> ka direct buy/sell confluence mil raha hai jo trade setup ko strongly confirm karta hai.
+            </p>
+            <ul style="font-size: 14.5px; color: #cbd5e1; padding-left: 18px; margin: 10px 0 0 0; line-height: 1.6;">
+              ${stratListUr}
+            </ul>
+            <p style="font-size: 14.5px; color: #cbd5e1; line-height: 1.6; margin: 10px 0 0 0;">
+              <strong>Setup Explanation:</strong> SL ko ATR (${L.atr.toFixed(5)}) ke 1.5x multi-multiplier par rakha gaya hai taaki market volatility se trades safe rahein. TP1 ko standard 1:2 ratio par aur TP2 ko 1:3 ratio par target banaya gaya hai.
+            </p>
+          </div>
+
+          <!-- English Content -->
+          <div id="explanation-en" class="tab-content" style="display:none;">
+            <p style="font-size: 15.5px; color: var(--text); line-height: 1.6; margin: 0;">
+              A <strong>${v.label}</strong> trade setup has been generated. A total of <strong>${v.score}/${v.total} strategies</strong> are aligned in confluence, confirming a high probability trade direction.
+            </p>
+            <ul style="font-size: 14.5px; color: #cbd5e1; padding-left: 18px; margin: 10px 0 0 0; line-height: 1.6;">
+              ${stratListEn}
+            </ul>
+            <p style="font-size: 14.5px; color: #cbd5e1; line-height: 1.6; margin: 10px 0 0 0;">
+              <strong>Setup Explanation:</strong> Stop Loss is set at exactly 1.5x ATR (${L.atr.toFixed(5)}) to allow room for natural market volatility. Take Profit 1 is set at 1:2 Risk-to-Reward (R:R) and Take Profit 2 is set at 1:3 R:R.
+            </p>
+          </div>
+        </div>
+      `;
+
+      const visualZoneHtml = isBuy ? `
+        <div class="pnl-zone-profit2">TP2 (+3R)</div>
+        <div class="pnl-zone-profit1">TP1 (+2R)</div>
+        <div class="pnl-line-entry"></div>
+        <div class="pnl-zone-loss">SL (-1.5x ATR)</div>
+      ` : `
+        <div class="pnl-zone-loss">SL (-1.5x ATR)</div>
+        <div class="pnl-line-entry"></div>
+        <div class="pnl-zone-profit1">TP1 (+2R)</div>
+        <div class="pnl-zone-profit2">TP2 (+3R)</div>
+      `;
+
+      pnlHtml = `
+        <div class="pnl-container">
+          <div class="pnl-header">
+            <span>TradingView style P&L Tool</span>
+            <span style="color: ${isBuy ? 'var(--buy)' : 'var(--sell)'}; font-weight:800; letter-spacing:0.04em;">${isBuy ? 'LONG' : 'SHORT'}</span>
+          </div>
+          <div class="pnl-body">
+            <div class="pnl-visual">
+              ${visualZoneHtml}
+            </div>
+            <div class="pnl-details">
+              <div class="pnl-row">
+                <span class="label">Target 2 (1:3)</span>
+                <span class="val" style="color: var(--buy);">${L.tp2.toFixed(5)}</span>
+              </div>
+              <div class="pnl-row">
+                <span class="label">Target 1 (1:2)</span>
+                <span class="val" style="color: var(--buy);">${L.tp1.toFixed(5)}</span>
+              </div>
+              <div class="pnl-row" style="background: rgba(255,255,255,0.05); padding: 4px 6px; border-radius: 4px;">
+                <span class="label" style="color:#fff; font-weight:600;">Entry Price</span>
+                <span class="val" style="color:#fff; font-weight:700;">${L.entry.toFixed(5)}</span>
+              </div>
+              <div class="pnl-row">
+                <span class="label">Stop Loss (1.5x)</span>
+                <span class="val" style="color: var(--sell);">${L.sl.toFixed(5)}</span>
+              </div>
+              <div class="pnl-row" style="border-top: 1px solid var(--border); margin-top: 5px; padding-top: 5px;">
+                <span class="label">PK Time (PKT)</span>
+                <span class="val" style="color:var(--text);font-size:11px;">${formatTimezone(state.triggerTime, 'Asia/Karachi')}</span>
+              </div>
+              <div class="pnl-row">
+                <span class="label">NY Time (EST/EDT)</span>
+                <span class="val" style="color:var(--text);font-size:11px;">${formatTimezone(state.triggerTime, 'America/New_York')}</span>
+              </div>
+              <div class="pnl-row">
+                <span class="label">ATR Volatility</span>
+                <span class="val">${L.atr.toFixed(5)}</span>
+              </div>
+              <div class="pnl-row">
+                <span class="label">Risk Amount</span>
+                <span class="val">${(Math.abs(L.entry - L.sl)).toFixed(5)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      explanationHtml = `
+        <div class="reason" style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+          <h4 style="margin: 0 0 8px 0; font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em;">Signal Analysis</h4>
+          <p style="font-size: 12px; color: var(--muted); line-height: 1.6; margin: 0;">
+            Market is ranging or conflicting. Strong confluence (score >= 2) is required to build a valid P&L setup. Wait for a clear breakout/sweep.
+          </p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="grid">
+        <div class="panel">
+          <h3>Strategy Confluence (${v.score}/${v.total} aligned)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 50%;">Strategy</th>
+                <th style="width: 30%;">Strength (%)</th>
+                <th style="width: 20%;">Direction</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>Signal</h3>
+          <div class="gauge-wrap">
+            <svg width="140" height="140" viewBox="0 0 140 140">
+              <circle cx="70" cy="70" r="54" fill="none" stroke="#262d3d" stroke-width="10"/>
+              <circle cx="70" cy="70" r="54" fill="none" stroke="${gaugeColor}" stroke-width="10"
+                stroke-dasharray="${dash} ${circumference}" stroke-linecap="round"
+                transform="rotate(-90 70 70)"/>
+            </svg>
+            <div class="gauge-score">${v.score}/${v.total}</div>
+            <div class="gauge-label">Confluence</div>
+          </div>
+          <div class="verdict ${vClass}">${v.label}</div>
+          
+          <div style="margin: 15px 0; padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px;">
+            <h4 style="margin: 0 0 10px 0; font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; font-weight: 700;">Overall Market Forces</h4>
+            <div style="margin-bottom: 12px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                <span style="color:var(--buy); font-weight:700;">Bullish Force (Buyers)</span>
+                <span style="font-family:var(--mono); font-weight:700; color:var(--buy);">${v.bullishPct}%</span>
+              </div>
+              <div style="background:#1f2430; height:8px; border-radius:4px; overflow:hidden; border: 1px solid rgba(255,255,255,0.05);">
+                <div style="width:${v.bullishPct}%; background:var(--buy); height:100%;"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                <span style="color:var(--sell); font-weight:700;">Bearish Force (Sellers)</span>
+                <span style="font-family:var(--mono); font-weight:700; color:var(--sell);">${v.bearishPct}%</span>
+              </div>
+              <div style="background:#1f2430; height:8px; border-radius:4px; overflow:hidden; border: 1px solid rgba(255,255,255,0.05);">
+                <div style="width:${v.bearishPct}%; background:var(--sell); height:100%;"></div>
+              </div>
+            </div>
+          </div>
+
+          ${pnlHtml}
+          ${explanationHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- BACKGROUND SCANNER & IMAGE SHARING ----------
+  async function scanSingleTimeframe(symbol, tf) {
+    try {
+      const symbolUpper = symbol.toUpperCase();
+      const correlatedSymbol = symbolUpper === 'XAU/USD' ? 'XAG/USD' : (symbolUpper === 'XAG/USD' ? 'XAU/USD' : null);
+
+      const [candles, correlatedCandles] = await Promise.all([
+        fetchCandles(symbol, tf),
+        correlatedSymbol ? fetchCandles(correlatedSymbol, tf).catch(err => {
+          console.warn(`Scanner correlation failed for ${tf}:`, err.message);
+          return null;
+        }) : Promise.resolve(null)
+      ]);
+
+      if (candles.length < 55) throw new Error('Not enough candle history.');
+
+      const correlated = correlatedCandles ? {
+        candles: correlatedCandles,
+        primaryLabel: symbolUpper,
+        otherLabel: correlatedSymbol
+      } : null;
+
+      const results = runAllStrategies(candles, correlated, tf);
+      const verdict = buildVerdict(results, candles);
+      
+      const atrSeries = ATR(candles, 14);
+      const atrLast = atrSeries[atrSeries.length-1];
+      const levels = (verdict.dir==='buy' || verdict.dir==='sell') && atrLast ? buildTradeLevels(candles, verdict.dir, atrLast) : null;
+      const lastCandle = candles[candles.length-1];
+
+      state.scanner[tf] = {
+        loading: false,
+        error: null,
+        verdict,
+        levels,
+        lastPrice: lastCandle.close.toFixed(5),
+        triggerTime: lastCandle.time
+      };
+    } catch(e) {
+      console.warn(`Scanner failed for ${tf}:`, e.message);
+      state.scanner[tf] = {
+        loading: false,
+        error: e.message || 'Scan failed.'
+      };
+    }
+    render();
+  }
+
+  window.openImageShareModal = function(imageDataUrl, tf, copied) {
+    const existing = document.getElementById('share-modal');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'share-modal';
+    overlay.className = 'modal-overlay';
+    overlay.onclick = (e) => {
+      if (e.target === overlay) overlay.remove();
+    };
+
+    const statusTitle = copied ? 'Copied to Clipboard! 🎉' : 'Signal Card Generated!';
+    const statusDesc = copied 
+      ? 'You can now paste (Ctrl+V) directly in WhatsApp/Telegram. Or save the image below manually:' 
+      : '<strong>Mobile:</strong> Press and hold the image to Save/Share.<br><strong>PC:</strong> Right-click and select "Save Image As".';
+
+    overlay.innerHTML = `
+      <div class="modal-content">
+        <button class="modal-close" onclick="document.getElementById('share-modal').remove()">✕</button>
+        <h4 style="margin: 0 0 10px 0; color: var(--amber); text-transform: uppercase; font-size: 13px; letter-spacing: 0.05em; font-weight: 800;">
+          ${statusTitle}
+        </h4>
+        <p style="font-size: 12px; color: var(--muted); margin: 0 0 15px 0; line-height: 1.4;">
+          ${statusDesc}
+        </p>
+        <div style="border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #0e121a; display: inline-block; max-height: 420px; overflow-y: auto;">
+          <img src="${imageDataUrl}" style="max-width: 100%; height: auto; display: block;" alt="Signal Setup" />
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  };
+
+  window.shareCardAsImage = async function(tf) {
+    const card = document.getElementById(`scan-card-${tf}`);
+    if (!card) return;
+    
+    const btn = card.querySelector('.share-btn');
+    if (btn) btn.style.display = 'none';
+
+    try {
+      const canvas = await html2canvas(card, {
+        backgroundColor: '#0e121a',
+        scale: 2,
+        logging: false
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      canvas.toBlob(async (blob) => {
+        let copied = false;
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]);
+          copied = true;
+        } catch (err) {
+          console.warn("Clipboard copy failed:", err);
+        }
+        openImageShareModal(imgData, tf, copied);
+      }, 'image/png');
+    } catch (e) {
+      alert('Error generating image: ' + e.message);
+    } finally {
+      if (btn) btn.style.display = 'flex';
+    }
+  };
+
+  window.shareMainCardAsImage = async function(tf) {
+    const card = document.getElementById(`main-signal-card-${tf}`);
+    if (!card) return;
+    const btn = card.querySelector('.share-btn');
+    if (btn) btn.style.display = 'none';
+    try {
+      const canvas = await html2canvas(card, {
+        backgroundColor: '#0e121a',
+        scale: 2,
+        logging: false
+      });
+      const imgData = canvas.toDataURL('image/png');
+      canvas.toBlob(async (blob) => {
+        let copied = false;
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]);
+          copied = true;
+        } catch (err) {
+          console.warn("Clipboard copy failed:", err);
+        }
+        openImageShareModal(imgData, tf, copied);
+      }, 'image/png');
+    } catch (e) {
+      alert('Error: ' + e.message);
+    } finally {
+      if (btn) btn.style.display = 'flex';
+    }
+  };
+
+  async function triggerScannerSequentially(symbol) {
+    const scanTfs = ['5min', '15min', '1h', '4h', '1day'];
+    for (let i = 0; i < scanTfs.length; i++) {
+      const tf = scanTfs[i];
+      await scanSingleTimeframe(symbol, tf);
+      if (i < scanTfs.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 1200));
+      }
+    }
+  }
+
+  function renderScannerCard(tf) {
+    const data = state.scanner[tf];
+    if (!data) return '';
+
+    if (data.loading) {
+      return `
+        <div class="scan-card" id="scan-card-${tf}" style="background:#161b25; border:1px solid var(--border); border-radius:12px; padding:16px; min-width:200px; flex:1; display:flex; flex-direction:column; justify-content:space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom:8px; margin-bottom:10px;">
+            <span style="font-size:10px; font-weight:800; color:var(--amber); letter-spacing:0.06em;">KHAN SIGNALS</span>
+            <span style="font-size:10px; font-family:var(--mono); background:var(--panel-2); padding:2px 6px; border-radius:4px; font-weight:700; color:#fff;">${tf.toUpperCase()}</span>
+          </div>
+          <div style="text-align:center; padding:40px 0; color:var(--muted); font-size:13px; font-weight: 500;">
+            <div class="spinner" style="border: 2px solid rgba(255,255,255,0.1); border-left-color: var(--amber); border-radius: 50%; width: 18px; height: 18px; animation: spin 1s linear infinite; margin: 0 auto 10px auto;"></div>
+            Scanning...
+          </div>
+        </div>
+      `;
+    }
+
+    if (data.error) {
+      return `
+        <div class="scan-card" id="scan-card-${tf}" style="background:#161b25; border:1px solid var(--border); border-radius:12px; padding:16px; min-width:200px; flex:1; display:flex; flex-direction:column; justify-content:space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom:8px; margin-bottom:10px;">
+            <span style="font-size:10px; font-weight:800; color:var(--amber); letter-spacing:0.06em;">KHAN SIGNALS</span>
+            <span style="font-size:10px; font-family:var(--mono); background:var(--panel-2); padding:2px 6px; border-radius:4px; font-weight:700; color:#fff;">${tf.toUpperCase()}</span>
+          </div>
+          <div style="text-align:center; padding:30px 0; color:var(--sell); font-size:12px;">
+            Scan Error<br><span style="font-size:9px; color:var(--muted);">${data.error}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const v = data.verdict;
+    const levels = data.levels;
+    const vClass = v.dir==='buy'?'buy':(v.dir==='sell'?'sell':'wait');
+    const gaugeColor = vClass==='buy'?'var(--buy)':(vClass==='sell'?'var(--sell)':'var(--amber)');
+
+    let levelsHtml = '';
+    if (levels) {
+      levelsHtml = `
+        <div style="border-top:1px dashed rgba(255,255,255,0.08); padding-top:8px; margin-top:8px; font-family:var(--mono); font-size:12px; display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted); font-weight: 500;">Entry:</span><strong style="color:#fff;">${levels.entry.toFixed(5)}</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span style="color:var(--sell); font-weight: 500;">SL:</span><strong>${levels.sl.toFixed(5)}</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span style="color:var(--buy); font-weight: 500;">TP1:</span><strong>${levels.tp1.toFixed(5)}</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span style="color:var(--buy); font-weight: 500;">TP2:</span><strong>${levels.tp2.toFixed(5)}</strong></div>
+        </div>
+      `;
+    } else {
+      levelsHtml = `
+        <div style="border-top:1px dashed rgba(255,255,255,0.08); padding-top:8px; margin-top:8px; text-align:center; color:var(--muted); font-size:12px; padding: 10px 0;">
+          Ranging / No Trade
+        </div>
+      `;
+    }
+
+    const pktTime = formatTimezone(data.triggerTime, 'Asia/Karachi');
+
+    return `
+      <div class="scan-card" id="scan-card-${tf}" style="background:#161b25; border:1px solid var(--border); border-radius:12px; padding:16px; min-width:200px; flex:1; display:flex; flex-direction:column; justify-content:space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom:8px; margin-bottom:10px;">
+            <span style="font-size:10px; font-weight:800; color:var(--amber); letter-spacing:0.06em;">KHAN SIGNALS</span>
+            <span style="font-size:10px; font-family:var(--mono); background:var(--panel-2); padding:2px 6px; border-radius:4px; font-weight:700; color:#fff;">${tf.toUpperCase()}</span>
+          </div>
+          <div style="font-size:15px; font-weight:800; color:#fff; margin-bottom:4px; text-align:center;">${state.symbol.toUpperCase()}</div>
+          <div style="font-size: 10.5px; color: var(--muted); text-align:center; margin-bottom:8px;">Price: ${data.lastPrice}</div>
+          <div class="verdict ${vClass}" style="font-size:13px; padding:6px; margin: 4px 0 10px 0; text-align:center; border-radius:6px; font-weight:800; font-family:var(--mono); border: 1px solid ${vClass==='buy'?'rgba(51, 209, 122, 0.3)':(vClass==='sell'?'rgba(255, 95, 109, 0.3)':'rgba(230, 162, 60, 0.3)')}; background:${vClass==='buy'?'var(--buy-dim)':(vClass==='sell'?'var(--sell-dim)':'var(--amber-dim)')}; color:${gaugeColor};">
+            ${v.label}
+          </div>
+          
+          <div style="margin-bottom:8px; font-size:11.5px; border-top:1px solid rgba(255,255,255,0.04); padding-top:8px;">
+            <div style="display:flex; justify-content:space-between; color:var(--buy); font-weight:700; margin-bottom:2px;">
+              <span>Buyers:</span> <span>${v.bullishPct}%</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; color:var(--sell); font-weight:700; margin-bottom:4px;">
+              <span>Sellers:</span> <span>${v.bearishPct}%</span>
+            </div>
+            <div style="font-size:9.5px; color:var(--muted); text-align:center; margin-top:6px;">PK: ${pktTime}</div>
+          </div>
+          
+          ${levelsHtml}
+        </div>
+        
+        <button class="share-btn runbtn" onclick="shareCardAsImage('${tf}')" style="margin-top:14px; width:100%; height:32px; font-size:11px; display:flex; justify-content:center; align-items:center; gap:6px; background:var(--panel-2); color:var(--amber); border:1px solid var(--border); box-shadow:none;" data-html2canvas-ignore="true">
+          Share Card 📷
+        </button>
+      </div>
+    `;
+  }
+
+  async function onAnalyze(){
+    let symbol = document.getElementById('symbol').value;
+    let customSymbolVal = '';
+    if(symbol==='__custom__'){
+      customSymbolVal = document.getElementById('customSymbol').value.trim().toUpperCase();
+      symbol = customSymbolVal;
+    }
+    const interval = document.getElementById('interval').value;
+    
+    if(symbol==='__custom__' && !customSymbolVal){ state.error='Please enter a symbol (e.g. GBP/NZD).'; render(); return; }
+
+    // Auto-save user settings
+    localStorage.setItem('confluence_symbol', document.getElementById('symbol').value);
+    localStorage.setItem('confluence_interval', interval);
+    if(document.getElementById('symbol').value === '__custom__'){
+      localStorage.setItem('confluence_custom_symbol', customSymbolVal);
+    }
+
+    state.loading=true; state.error=null;
+    state.scanner = {
+      '5min': {loading: true},
+      '15min': {loading: true},
+      '1h': {loading: true},
+      '4h': {loading: true},
+      '1day': {loading: true}
+    };
+    render();
+
+    // Trigger sequential scan to avoid rate limits
+    triggerScannerSequentially(symbol);
+
+    if (interval === 'multiple') {
+      state.loading = false;
+      state.results = [];
+      state.verdict = { dir: 'wait', label: 'SCANNING ALL...' };
+      render();
+      return;
+    }
+
+    try {
+      const symbolUpper = symbol.toUpperCase();
+      const correlatedSymbol = symbolUpper==='XAU/USD' ? 'XAG/USD' : (symbolUpper==='XAG/USD' ? 'XAU/USD' : null);
+
+      // Fetch primary and correlated data
+      const [candles, correlatedCandles] = await Promise.all([
+        fetchCandles(symbol, interval),
+        correlatedSymbol ? fetchCandles(correlatedSymbol, interval).catch(err => {
+          console.warn("Correlated symbol failed:", err.message);
+          return null; // Skip SMT instead of crashing
+        }) : Promise.resolve(null)
+      ]);
+
+      if(candles.length<55){ throw new Error('Not enough candle history returned for reliable EMA50 calculation.'); }
+
+      const correlated = correlatedCandles ? {
+        candles: correlatedCandles,
+        primaryLabel: symbolUpper,
+        otherLabel: correlatedSymbol
+      } : null;
+
+      const results = runAllStrategies(candles, correlated, interval);
+      const verdict = buildVerdict(results, candles);
+      const atrSeries = ATR(candles, 14);
+      const atrLast = atrSeries[atrSeries.length-1];
+      const levels = (verdict.dir==='buy'||verdict.dir==='sell') && atrLast ? buildTradeLevels(candles, verdict.dir, atrLast) : null;
+      
+      const lastCandle = candles[candles.length-1];
+      state = {...state, loading:false, error:null, results, verdict, levels, symbol, interval, lastPrice: lastCandle.close.toFixed(5), triggerTime: lastCandle.time};
+      render();
+      
+      // Load TradingView chart on successful analysis
+      document.getElementById('chartPanel').style.display = 'block';
+      loadTradingViewChart(symbol, interval);
+      document.getElementById('chartTitle').innerText = `${symbolUpper} - Live ${interval.toUpperCase()} Interactive Chart`;
+
+      // Render the active signal levels overlay card inside chartPanel above the chart iframe
+      const overlay = document.getElementById('chartSignalOverlay');
+      if (overlay) {
+        if (verdict.dir === 'buy' || verdict.dir === 'sell') {
+          const isBuy = verdict.dir === 'buy';
+          overlay.style.display = 'flex';
+          overlay.style.flexWrap = 'wrap';
+          overlay.style.justifyContent = 'space-between';
+          overlay.style.alignItems = 'center';
+          overlay.style.gap = '10px';
+          overlay.style.background = 'rgba(22, 27, 37, 0.95)';
+          overlay.style.border = '1px solid var(--border)';
+          overlay.style.borderRadius = '8px';
+          overlay.style.padding = '12px';
+          
+          const pktTime = formatTimezone(lastCandle.time, 'Asia/Karachi');
+          const nyTime = formatTimezone(lastCandle.time, 'America/New_York');
+          overlay.innerHTML = `
+            <div>
+              <div style="font-size: 12px; text-transform: uppercase; color: var(--amber); font-weight: 800; letter-spacing:0.04em;">Active Signal Levels</div>
+              <div style="font-size: 15px; font-weight: 800; color: ${isBuy ? 'var(--buy)' : 'var(--sell)'}; margin-top: 2px;">
+                ${verdict.dir.toUpperCase()} Setup (PK: ${pktTime} | NY: ${nyTime}) (Trigger Close: ${lastCandle.close.toFixed(5)})
+              </div>
+            </div>
+            <div style="display: flex; gap: 18px; font-family: var(--mono); font-size: 13.5px; flex-wrap: wrap; margin-top: 5px;">
+              <div><span style="color: #cbd5e1;">Entry:</span> <strong style="color: #fff; font-size:14.5px;">${levels.entry.toFixed(5)}</strong></div>
+              <div><span style="color: #cbd5e1;">SL:</span> <strong style="color: var(--sell); font-size:14.5px;">${levels.sl.toFixed(5)}</strong></div>
+              <div><span style="color: #cbd5e1;">TP1 (1:2):</span> <strong style="color: var(--buy); font-size:14.5px;">${levels.tp1.toFixed(5)}</strong></div>
+              <div><span style="color: #cbd5e1;">TP2 (1:3):</span> <strong style="color: var(--buy); font-size:14.5px;">${levels.tp2.toFixed(5)}</strong></div>
+            </div>
+          `;
+        } else {
+          overlay.style.display = 'none';
+          overlay.innerHTML = '';
+        }
+      }
+    } catch(e) {
+      state = {...state, loading:false, error:e.message||'Something went wrong fetching data.', results:null};
+      render();
+      document.getElementById('chartPanel').style.display = 'none';
+    }
+  }
+
+  // Bind fullscreen change event globally
+  document.addEventListener('fullscreenchange', () => {
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    if (fullscreenBtn) {
+      if (!document.fullscreenElement) {
+        fullscreenBtn.innerHTML = 'Fullscreen ⛶';
+      } else {
+        fullscreenBtn.innerHTML = 'Exit Fullscreen ⛶';
+      }
+    }
+  });
+
+  render();
+})();
+</script>
+
+<script>
+  // Register service worker so the app installs and opens like a native app
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err));
+    });
+  }
+</script>
+
+</body>
+</html>
